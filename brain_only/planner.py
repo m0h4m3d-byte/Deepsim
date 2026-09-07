@@ -452,9 +452,8 @@ class FarmPlanner:
                 continue
             if j[1] == "FERTILIZE" and inv.get("FERTILIZER", 0) <= 0 and shed.get("FERTILIZER", 0) <= 0:
                 continue
-            # Dedicated workers: day<=2, only farmer (0) + hand0 (1) handle FEED/CARE/BUILD/PLACE/COLLECT
-            # others (u_idx>=2) skip those to go straight to PLANT (max 10 steps for animal crew)
-            if self.day <= 2 and u_idx >= 2 and j[1] in ("FEED", "CARE", "COLLECT_FERTILIZER", "BUILD_PASTURE", "BUILD_COOP", "PLACE"):
+            # Dedicated workers: day<=2, farmer(0)+hand0(1) handle FEED/CARE/COLLECT, others help BUILD/PLACE then PLANT
+            if self.day <= 2 and u_idx >= 2 and j[1] in ("FEED", "CARE", "COLLECT_FERTILIZER"):
                 continue
             prio = j[2]
             if j[0] == task_tile:
