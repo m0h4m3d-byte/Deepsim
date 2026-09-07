@@ -20,7 +20,7 @@ from src.economy import MarketEngine
 
 # مرن: غيّر هذا السطر قبل الرفع
 # False = src/planner.py (الأساسي) | True = brain_only/planner.py (التجريبي)
-USE_BRAIN_ONLY = False
+USE_BRAIN_ONLY = True
 
 if USE_BRAIN_ONLY:
     from brain_only.planner import FarmPlanner
