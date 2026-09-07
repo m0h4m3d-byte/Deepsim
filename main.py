@@ -17,7 +17,15 @@ bundled with its src/ package (see docs/AGENTS.md).
 """
 
 from src.economy import MarketEngine
-from src.planner import FarmPlanner
+
+# مرن: غيّر هذا السطر قبل الرفع
+# False = src/planner.py (الأساسي) | True = brain_only/planner.py (التجريبي)
+USE_BRAIN_ONLY = False
+
+if USE_BRAIN_ONLY:
+    from brain_only.planner import FarmPlanner
+else:
+    from src.planner import FarmPlanner
 
 
 class Agent:
