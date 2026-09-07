@@ -221,7 +221,8 @@ class FarmPlanner:
                     is_crashed_animal = bool(market_ctx and market_ctx.get("milk_crash") and animal == "COW")
                     skip_care_end = is_end_phase_animal and is_crashed_animal
                     if not skip_care_end:
-                        if info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"] and isinstance(t,dict) and not t.get("fed_today") and wheat_available:
+                        # منع الإطعام آخر يومين (28-29) حسب الطلب
+                        if day < 28 and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"] and isinstance(t,dict) and not t.get("fed_today") and wheat_available:
                             jobs.append(((x, y), "FEED", 0))
                         if isinstance(t,dict) and not t.get("cared_today") and t.get("animal"):
                             jobs.append(((x, y), "CARE", 1))
@@ -404,7 +405,7 @@ class FarmPlanner:
                 if info.get("state")=="WEED":
                     if not any(j[0]==pos and j[1]=="DIG" for j in jobs):
                         jobs.append((pos, "DIG", _dig_prio))
-                if info.get("feed") and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"]:
+                if day < 28 and info.get("feed") and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"]:
                     if not any(j[0]==pos and j[1]=="FEED" for j in jobs):
                         if any(shed.get("WHEAT",0)>0 or inv.get("WHEAT",0)>0 for inv in invs):
                             jobs.append((pos, "FEED", 0))
@@ -513,8 +514,8 @@ class FarmPlanner:
                         # weed now
                         if info.get("state") == "WEED" and info.get("weed") and info["weed"]["type"] == "mandatory":
                             op = "DIG"
-                        # feed now
-                        elif info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
+                        # feed now - ممنوع آخر يومين
+                        elif day < 28 and info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
                             if inv.get("WHEAT", 0) > 0 or shed.get("WHEAT", 0) > 0:
                                 op = "FEED"
                         # water EOD

@@ -388,21 +388,29 @@ class MarketEngine:
                 sell_capped(p, amt, cap)
 
         fert = shed.get("FERTILIZER", 0)
-        # Phase 12: no fertilizer price floor - sell everything above the
-        # reserve every day. The >=40 floor was a real-ladder bug: in
-        # crash games fert falls to 4-27, the stock never sells, the shed
-        # clogs and the cascade force-dumps milk/strawberry/wheat at
-        # cratered prices (leader-1 of the real ladder sells ~1970 fert
-        # at ~$50 avg = their single biggest revenue line). Locally the
-        # price rarely drops below 40, so this is behavior-neutral in the
-        # starter benchmark (shed stays ~2 units either way).
-        if FERT_BUY_ENGINE_V1:
-            fert_reserve = FERT_STOCK_TARGET
+        # brain_only fertilizer schedule:
+        # 0-15: sell ALL (reserve 0) direct 999 cap - price not dropping handled by market floor
+        # 16-27: keep 3 (reserve 3) - overlaps 10-27 request, 0-15 has priority
+        # 28-29: sell ALL again
+        # Conflicts checked: FERT_BUY_ENGINE off, MARKET_AWARE caps bypassed for direct sell, force_dump not needed
+        if 0 <= day <= 15:
+            fert_reserve = 0
+            fert_cap = 999  # direct sell
+        elif 16 <= day <= 27:
+            fert_reserve = 3
+            fert_cap = MARKET_AWARE_CAPS["FERTILIZER"] if MARKET_AWARE_ON else 80
+        elif day >= 28:
+            fert_reserve = 0
+            fert_cap = 999
         else:
-            fert_reserve = 2
+            # shouldn't happen, fallback
+            if FERT_BUY_ENGINE_V1:
+                fert_reserve = FERT_STOCK_TARGET
+            else:
+                fert_reserve = 2
+            fert_cap = MARKET_AWARE_CAPS["FERTILIZER"] if MARKET_AWARE_ON else 80
         if fert > fert_reserve:
-            cap = MARKET_AWARE_CAPS["FERTILIZER"] if MARKET_AWARE_ON else 80
-            sell_capped("FERTILIZER", fert - fert_reserve, cap)
+            sell_capped("FERTILIZER", fert - fert_reserve, fert_cap)
 
         melon = shed.get("MELON", 0)
         if melon > 0 and (force_dump or prices.get("MELON", 250) >= 30 or day >= 12):
@@ -430,6 +438,9 @@ class MarketEngine:
             for p, q in list(shed.items()):
                 if p not in ("COW", "SHEEP", "GOOSE") and q > 0:
                     # Fix 3+4: لا تسيّل MILK المنهار (<50) ولا WHEAT المتذبذب يوم 29 في التصفية
+                    # brain_only fertilizer schedule already covers 0-15 and 28-29 with 999 cap, skip duplicate
+                    if p == "FERTILIZER":
+                        continue
                     if p == "MILK" and not force_dump and prices.get("MILK", 160) < 50:
                         continue
                     if p == "WHEAT" and day == 29 and not force_dump:
