@@ -220,9 +220,8 @@ class FarmPlanner:
                     is_end_phase_animal = (day >= 27)
                     is_crashed_animal = bool(market_ctx and market_ctx.get("milk_crash") and animal == "COW")
                     skip_care_end = is_end_phase_animal and is_crashed_animal
-                    if not skip_care_end:
-                        # منع الإطعام آخر يومين (28-29) حسب الطلب
-                        if day < 28 and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"] and isinstance(t,dict) and not t.get("fed_today") and wheat_available:
+                    if not skip_care_end and day < 28:
+                        if info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"] and isinstance(t,dict) and not t.get("fed_today") and wheat_available:
                             jobs.append(((x, y), "FEED", 0))
                         if isinstance(t,dict) and not t.get("cared_today") and t.get("animal"):
                             jobs.append(((x, y), "CARE", 1))
@@ -514,8 +513,8 @@ class FarmPlanner:
                         # weed now
                         if info.get("state") == "WEED" and info.get("weed") and info["weed"]["type"] == "mandatory":
                             op = "DIG"
-                        # feed now - ممنوع آخر يومين
-                        elif day < 28 and info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
+                        # feed now - منع الإطعام آخر يومين (28-29)
+                        elif self.day < 28 and info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
                             if inv.get("WHEAT", 0) > 0 or shed.get("WHEAT", 0) > 0:
                                 op = "FEED"
                         # water EOD
