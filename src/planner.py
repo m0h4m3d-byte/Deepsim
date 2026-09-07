@@ -184,7 +184,11 @@ class FarmPlanner:
                     _weed_count += 1
                 elif isinstance(_t, dict) and _t.get("kind") == "WEED":
                     _weed_count += 1
-        _dig_prio = self.WEED_PRIORITY_PRIO if _weed_count >= self.WEED_PRIORITY_THRESHOLD else 3
+        # Fix 1: في النهاية الأعشاب تتفوق على الإيداع — prio -1 مثل DEPOSIT
+        if _is_final and _weed_count >= self.WEED_PRIORITY_THRESHOLD:
+            _dig_prio = -1
+        else:
+            _dig_prio = self.WEED_PRIORITY_PRIO if _weed_count >= self.WEED_PRIORITY_THRESHOLD else 3
         melon_cap = 28
         melon_on_field = sum(1 for row in tiles for t in row
                              if isinstance(t, dict) and t.get("kind") == "PLANT"
@@ -193,8 +197,13 @@ class FarmPlanner:
         # Snake order for WATER/FERTILIZE/HARVEST as well: iterate tiles in snake order from shed
         snake_tiles = sorted([(x, y) for y in range(10) for x in range(10)], key=lambda p: _SNAKE_INDEX.get(p, 99))
         for x, y in snake_tiles:
+                t = tiles[y][x]
+                # Fix 1: الأعشاب لا تُتخطى في النهاية — تنظيف حتى آخر 10 أدوار
+                is_weed = (isinstance(t, dict) and t.get("kind") == "WEED") or (isinstance(t, str) and t == "WEED")
                 if _is_final:
-                    continue  # final 10 turns: skip all farm jobs, only DEPOSIT
+                    if is_weed:
+                        jobs.append(((x, y), "DIG", _dig_prio))
+                    continue  # final 10 turns: skip other farm jobs, only DIG+DEPOSIT
                 t = tiles[y][x]
                 if isinstance(t, dict) and "animal" in t:
                     pos = (x, y)

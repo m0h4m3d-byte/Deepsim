@@ -144,9 +144,14 @@ class MarketEngine:
             geo_target = unlocked * 5 + (1 if unlocked == 3 else 0)
             target = min(HIRE_TARGET + 2, geo_target)  # allow 16 total (farmer+15) if needed
             target_hands = max(0, target - 1)
+            # Fix 2: يوم 27 مضمون 5 عمال رخيصين (fib 1,1,2,3,5 =12$) قبل الانهيار
+            if day == 27:
+                target_hands = max(target_hands, 5)
             if hired < target_hands:
                 need = target_hands - hired
-                if day == 0 and hour == 0:
+                if day == 27 and hired < 5:
+                    step = min(5 - hired, 10 - len(orders), 24 - hour)
+                elif day == 0 and hour == 0:
                     step = min(4, 10 - len(orders), 24 - hour)
                 elif need >= 4:
                     step = min(5, 10 - len(orders), 24 - hour)
@@ -170,7 +175,8 @@ class MarketEngine:
         wheat_price = prices.get("WHEAT", 25)
         need_reserve = 4 if wheat_price <= 35 else 0
         feed_need = animals_now + need_reserve
-        if shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
+        # Fix 4: إيقاف تذبذب القمح يوم 29 — لا شراء علف في آخر يوم (لا حاجة مستقبلية)
+        if day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
             q = min(feed_need - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
@@ -226,12 +232,11 @@ class MarketEngine:
                     and "YARN_STORE" not in unlocked_shops
                     and (_cap_resume is None or day < _cap_resume)):
                 sheep_target = min(sheep_target, _cap_floor)
-            # Phase 15 (v17 ladder autopsies): milk-crash worlds killed the
-            # cow-heavy build. ep 99812812: P(MILK) $185 -> $1 while wool held
+            # Milk-crash worlds killed the cow-heavy build. ep 99812812: P(MILK) $185 -> $1 while wool held
             # $240; we kept pouring $400/cow into a dead market. When the
             # realized milk price collapses, freeze the cow herd and point
             # the remaining pen budget at sheep (wool was $200+ throughout).
-            # Phase 16: trend detection — a >25% slide off the running peak
+            # Trend detection — a >25% slide off the running peak
             # fires BEFORE the absolute floor does (ep 99840272 bought cows
             # at $185 that were worth $1 a week later). Peak is tracked
             # per-game from day 3 on; reset() clears it.
@@ -375,6 +380,9 @@ class MarketEngine:
             amt = shed.get(p, 0)
             if p == "WOOL" and not force_dump:
                 amt -= wool_keep
+            # Fix 3: لا تبيع MILK إذا السعر <50 (احتفظ كعلف/انتظر) إلا في حالة force_dump
+            if p == "MILK" and not force_dump and prices.get("MILK", 160) < 50:
+                continue
             if amt > 0 and (force_dump or day >= gate):
                 cap = MARKET_AWARE_CAPS.get(p, 80) if MARKET_AWARE_ON else 80
                 sell_capped(p, amt, cap)
@@ -421,6 +429,11 @@ class MarketEngine:
         if day >= 27:
             for p, q in list(shed.items()):
                 if p not in ("COW", "SHEEP", "GOOSE") and q > 0:
+                    # Fix 3+4: لا تسيّل MILK المنهار (<50) ولا WHEAT المتذبذب يوم 29 في التصفية
+                    if p == "MILK" and not force_dump and prices.get("MILK", 160) < 50:
+                        continue
+                    if p == "WHEAT" and day == 29 and not force_dump:
+                        continue
                     sell_capped(p, q, 999)
 
 

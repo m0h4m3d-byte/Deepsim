@@ -1,7 +1,6 @@
 """
 config.py — Single source of truth for ALL decision numbers
-Effective values as actually used on main a2debda (v26, mean 90225)
-AFTER cleanup: NO os.environ / KAGG_* toggles — every value is explicit.
+All values are explicit. No os.environ / KAGG_* toggles.
 
 Principle: any KAGG_* that was ON/OFF is now frozen as a plain constant.
 To change a value, edit it HERE ONLY. No hidden env var can override it.
