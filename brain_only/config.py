@@ -9,7 +9,7 @@ To change a value, edit it HERE ONLY. No hidden env var can override it.
 # ============================================================
 # Core economy — frozen effective values (were KAGG_* defaults)
 # ============================================================
-PLAN = {"COW": 9, "SHEEP": 8, "GOOSE": 0, "MELON": 12, "STRAWBERRY": 33, "WHEAT": 189, "CARROT": 5}
+PLAN = {"COW": 10, "SHEEP": 5, "GOOSE": 0, "MELON": 12, "STRAWBERRY": 20, "WHEAT": 15}
 
 LAND_COSTS = [1000, 2000, 4000]
 LAND_DAYS = [4, 7, 12]
@@ -97,8 +97,8 @@ WOOL_SELL_DAY = 6
 EGG_SELL_DAY = 16
 LIQUIDATE_DAY = 27
 
-PLANT_TARGET_FULL = 35
-PLANT_TARGET_LATE = 18
+PLANT_TARGET_FULL = 60
+PLANT_TARGET_LATE = 30
 PLANT_TARGET_SWITCH_DAY = 22
 LAST_PLAYABLE_DAY = 29
 STRAW_LEAD_THRESHOLD = 190
@@ -115,12 +115,12 @@ CROP_ADVISOR_ON = True
 # Experimental toggles — FROZEN to effective values
 # (were KAGG_* env vars; now plain constants, no environ read)
 # ============================================================
-# Fertilizer working-stock buyer — Hana pattern 67
-FERT_BUY_ENGINE_V1 = True
-FERT_STOCK_TARGET = 12
+# Fertilizer working-stock buyer — was KAGG_FERT_BUY_V1, default OFF
+FERT_BUY_ENGINE_V1 = False
+FERT_STOCK_TARGET = 8
 FERT_BUY_CAP_PER_DAY = 6
 FERT_BUY_LAST_DAY = 26
-FERT_BUY_MIN_MONEY = 600
+FERT_BUY_MIN_MONEY = 800
 FERT_BUY_MAX_PRICE = 130
 
 # Batch-3 P5 wool tranche — was KAGG_P5_RELEASE_V1, default OFF

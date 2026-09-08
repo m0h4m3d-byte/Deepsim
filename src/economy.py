@@ -75,7 +75,6 @@ class MarketEngine:
         self.milk_crash_active = False
         self.milk_history: list[float] = []
         self.fert_hold_days = 0
-        self.total_bought_seeds = {"WHEAT": 0, "MELON": 0, "STRAWBERRY": 0, "CARROT": 0}
 
     def _on_day(self, day: int):
         """Roll over day-trackers; a fresh game looks like a day reset."""
@@ -175,7 +174,7 @@ class MarketEngine:
             buy("land", 1, LAND_COSTS[unlocked - 1], ["BUY_LAND"])
 
         wheat_price = prices.get("WHEAT", 25)
-        need_reserve = 0
+        need_reserve = 4 if wheat_price <= 35 else 0
         feed_need = animals_now + need_reserve
         # recon: exact early WHEAT product like hana (22 day0)
         if day == 0 and shed.get("WHEAT", 0) < 22 and wheat_price <= 70:
@@ -189,25 +188,17 @@ class MarketEngine:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
-        # recon_pattern: total_bought limits (exact from 106746263)
-        seed_plan = {"WHEAT": (189, 24, 8, 0), "MELON": (12, 10, 6, 0),
-                     "STRAWBERRY": (33, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
+        # Original logic: have < target (general, not total_bought)
+        seed_plan = {"WHEAT": (15, 24, 8, 0), "MELON": (5, 10, 5 if day == 0 else 6, 0),
+                     "STRAWBERRY": (PLAN["STRAWBERRY"], 14, 10, 3)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
                 continue
-            total = self.total_bought_seeds.get(crop, 0)
-            if total >= target:
-                continue
-            # need to buy up to target, but also respect have (don't overbuy if have enough)
             have = seeds.get(crop, 0)
-            # only buy if have < remaining
-            remaining = target - total
-            if have >= remaining:
-                continue
-            q = min(remaining - have, cap)
-            if q > 0:
-                if buy("seed_" + crop, cap, q * SEED_COST[crop], ["BUY_SEED", crop, q], units=q, floor=0):
-                    self.total_bought_seeds[crop] = total + q
+            if have < target:
+                q = min(target - have, cap)
+                if q > 0:
+                    buy("seed_" + crop, cap, q * SEED_COST[crop], ["BUY_SEED", crop, q], units=q, floor=0)
 
         # no-waste-buying: per-animal last day to guarantee at least one yield before day29
         # GOOSE 4d -> 25 (25+4=29), SHEEP 6d -> 23 (23+6=29), COW 8d -> 21 (21+8=29); GOOSE not bought (PLAN 0) but keep for completeness
