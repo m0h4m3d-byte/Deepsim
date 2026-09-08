@@ -137,7 +137,7 @@ class MarketEngine:
             return True
 
         self._sell(orders, shed, prices, day, animals_now,
-                   unlocked_shops=unlocked_shops)
+                   unlocked_shops=unlocked_shops, inventory=inventory)
 
         if day < 30:
             hired = me.get("hires_today", 0)
@@ -182,8 +182,8 @@ class MarketEngine:
             q = min(22 - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
                 buy("feed", 6, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
-        # Fix 4: إيقاف تذبذب القمح يوم 29 — لا شراء علف في آخر يوم (لا حاجة مستقبلية)
-        elif day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
+        # Fix 4: توفير علف + حركة — إيقاف شراء علف آخر 3 أيام (27-29) مع هروب الحيوانات
+        elif day < 27 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
             q = min(feed_need - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
@@ -359,7 +359,7 @@ class MarketEngine:
 
         return orders
 
-    def _sell(self, orders, shed, prices, day, animals_now, unlocked_shops=None):
+    def _sell(self, orders, shed, prices, day, animals_now, unlocked_shops=None, inventory=None):
         sold = self.sold_today
 
         def sell_capped(item, amount, cap):
@@ -482,14 +482,36 @@ class MarketEngine:
 
         wheat = shed.get("WHEAT", 0)
         sell_wheat_min = 0 if force_dump else animals_now + FEED_RESERVE
-        if wheat > sell_wheat_min and (force_dump or prices.get("WHEAT", 25) >= 25):
+        # MarketModel hold: if projected WHEAT price in 3 days >1.10*current, hold for higher
+        hold_wheat = False
+        if inventory is not None and not force_dump and wheat > sell_wheat_min:
+            try:
+                from brain_only.market_model import MarketModel, TownDemand
+                td = TownDemand(unlocked_shops or [], day)
+                mm = MarketModel(dict(inventory), town=td)
+                if mm.projected_price("WHEAT", 3) > prices.get("WHEAT", 25) * 1.10:
+                    hold_wheat = True
+            except Exception:
+                hold_wheat = False
+        if wheat > sell_wheat_min and not hold_wheat and (force_dump or prices.get("WHEAT", 25) >= 25):
             cap = MARKET_AWARE_CAPS["WHEAT"] if MARKET_AWARE_ON else 150
             sell_capped("WHEAT", wheat - sell_wheat_min, cap)
 
         for p in ("CARROT", "TOMATO"):
             if shed.get(p, 0) > 0:
-                cap = MARKET_AWARE_CAPS.get(p, 40) if MARKET_AWARE_ON else 40
-                sell_capped(p, shed[p], cap)
+                hold_p = False
+                if inventory is not None and not force_dump:
+                    try:
+                        from brain_only.market_model import MarketModel, TownDemand
+                        td = TownDemand(unlocked_shops or [], day)
+                        mm = MarketModel(dict(inventory), town=td)
+                        if mm.projected_price(p, 3) > prices.get(p, 35 if p=="CARROT" else 60) * 1.12:
+                            hold_p = True
+                    except Exception:
+                        hold_p = False
+                if not hold_p:
+                    cap = MARKET_AWARE_CAPS.get(p, 40) if MARKET_AWARE_ON else 40
+                    sell_capped(p, shed[p], cap)
 
         if day >= 27:
             for p, q in list(shed.items()):

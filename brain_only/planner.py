@@ -173,7 +173,7 @@ class FarmPlanner:
         self._shed = shed
         self._invs = invs
         self._last_market_ctx = market_ctx
-        _is_final = (day == 29 and _hour >= 14)  # Crop Dusta: last 10 only
+        _is_final = (day >= 28)  # تصفية مبكرة: يوم 28-29 كامل (30 حركة) بدل 10 فقط
         # count weeds up front (handles dict kind==WEED and string "WEED")
         _weed_count = 0
         for _r in tiles:
@@ -220,7 +220,7 @@ class FarmPlanner:
                     is_end_phase_animal = (day >= 27)
                     is_crashed_animal = bool(market_ctx and market_ctx.get("milk_crash") and animal == "COW")
                     skip_care_end = is_end_phase_animal and is_crashed_animal
-                    if not skip_care_end and day < 28:
+                    if not skip_care_end and day < 27:
                         if info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"] and isinstance(t,dict) and not t.get("fed_today") and wheat_available:
                             jobs.append(((x, y), "FEED", 0))
                         if isinstance(t,dict) and not t.get("cared_today") and t.get("animal"):
@@ -412,7 +412,7 @@ class FarmPlanner:
                 if info.get("state")=="WEED":
                     if not any(j[0]==pos and j[1]=="DIG" for j in jobs):
                         jobs.append((pos, "DIG", _dig_prio))
-                if day < 28 and info.get("feed") and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"]:
+                if day < 27 and info.get("feed") and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"]:
                     if not any(j[0]==pos and j[1]=="FEED" for j in jobs):
                         if any(shed.get("WHEAT",0)>0 or inv.get("WHEAT",0)>0 for inv in invs):
                             jobs.append((pos, "FEED", 0))
@@ -520,8 +520,8 @@ class FarmPlanner:
                         # weed now
                         if info.get("state") == "WEED" and info.get("weed") and info["weed"]["type"] == "mandatory":
                             op = "DIG"
-                        # feed now - منع الإطعام آخر يومين (28-29)
-                        elif self.day < 28 and info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
+                        # feed now - منع الإطعام آخر 3 أيام (27-29) لتوفير العلف والحركة
+                        elif self.day < 27 and info.get("feed") and info["feed"]["type"] == "mandatory" and "now" in info["feed"]["due"]:
                             if inv.get("WHEAT", 0) > 0 or shed.get("WHEAT", 0) > 0:
                                 op = "FEED"
                         # water EOD
