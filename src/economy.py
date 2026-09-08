@@ -212,8 +212,8 @@ class MarketEngine:
         # no-waste-buying: per-animal last day to guarantee at least one yield before day29
         # GOOSE 4d -> 25 (25+4=29), SHEEP 6d -> 23 (23+6=29), COW 8d -> 21 (21+8=29); GOOSE not bought (PLAN 0) but keep for completeness
         _ANIMAL_LAST_DAY = {"GOOSE": 25, "SHEEP": 23, "COW": 21}
-        if day <= 25:  # max cutoff
-            day0_n = {"SHEEP": 2, "COW": 3}
+        if day <= 25:  # recon: like hana day0 2+2
+            day0_n = {"SHEEP": 2, "COW": 2}
             # BATCH-4/5 (P4 family): YARN-gated sheep-cap arms. Day-0-2
             # waves (exactly 4 sheep) precede the first shop draw, so
             # gating only from d3 keeps every world identical until

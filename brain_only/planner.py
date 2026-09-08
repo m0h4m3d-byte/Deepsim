@@ -267,11 +267,13 @@ class FarmPlanner:
         _hour = market_ctx.get("hour", 0) if market_ctx else 0
         FIXED_PASTURES_5 = [(4,2), (3,3), (4,3), (3,4), (4,4)]
         if day <= 2 and not _is_final:
+            # recon: like hana 4 day0
+            cap = 4 if day == 0 else 5
             total_pastures = self._count_structs(tiles, "PASTURE")
             pasture_jobs = total_pastures
             for p in FIXED_PASTURES_5:
                 t = tiles[p[1]][p[0]]
-                if t is None and pasture_jobs < 5:
+                if t is None and pasture_jobs < cap:
                     jobs.append((p, "BUILD_PASTURE", 2))
                     pasture_jobs += 1
                 elif isinstance(t, dict) and t.get("kind") == "PASTURE" and "animal" not in t:
