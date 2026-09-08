@@ -12,7 +12,7 @@ To change a value, edit it HERE ONLY. No hidden env var can override it.
 PLAN = {"COW": 10, "SHEEP": 5, "GOOSE": 0, "MELON": 12, "STRAWBERRY": 20, "WHEAT": 15}
 
 LAND_COSTS = [1000, 2000, 4000]
-LAND_DAYS = [4, 7, 12]
+LAND_DAYS = [5, 8, 12]
 
 HIRE_TARGET = 12
 HIRE_RAMP = 4
@@ -47,6 +47,20 @@ ANIMALS = {
 }
 SEED_COST = {"WHEAT": 10, "CARROT": 20, "TOMATO": 50, "STRAWBERRY": 100, "MELON": 80}
 BASE = {"WHEAT": 25, "CARROT": 35, "TOMATO": 60, "STRAWBERRY": 120, "MELON": 250, "EGG": 50, "MILK": 160, "WOOL": 200, "FERTILIZER": 100}
+
+# Market meta from README.md:232 — price(inv)=base±amp·f(|inv-I0|), f in {linear,sq,sqrt,log,hinge}
+# I0=10000, amp=target*base/f(T), hinge: u+8·max(0,u-1)^2 where u=x/T
+MARKET_META = {
+    "WHEAT":      {"base": 25,  "I0": 10000, "T": 400, "below_func": "sqrt", "below_target": 0.80, "above_func": "log",   "above_target": 0.20},
+    "CARROT":     {"base": 35,  "I0": 10000, "T": 450, "below_func": "hinge","below_target": 1.00, "above_func": "sqrt",  "above_target": 0.70},
+    "TOMATO":     {"base": 60,  "I0": 10000, "T": 200, "below_func": "hinge","below_target": 0.40, "above_func": "sqrt",  "above_target": 0.60},
+    "STRAWBERRY": {"base": 120, "I0": 10000, "T": 100, "below_func": "sqrt", "below_target": 0.70, "above_func": "linear","above_target": 1.60},
+    "MELON":      {"base": 250, "I0": 10000, "T": 300, "below_func": "log",  "below_target": 0.20, "above_func": "sq",    "above_target": 3.60},
+    "EGG":        {"base": 50,  "I0": 10000, "T": 332, "below_func": "hinge","below_target": 0.40, "above_func": "log",   "above_target": 0.20},
+    "MILK":       {"base": 160, "I0": 10000, "T": 122, "below_func": "sqrt", "below_target": 0.60, "above_func": "linear","above_target": 1.60},
+    "WOOL":       {"base": 200, "I0": 10000, "T": 105, "below_func": "log",  "below_target": 0.20, "above_func": "sq",    "above_target": 3.20},
+    "FERTILIZER": {"base": 100, "I0": 10000, "T": 200, "below_func": "linear","below_target":0.40, "above_func": "linear","above_target":0.40},
+}
 
 FEED_RESERVE = 4
 FERT_RESERVE = 0

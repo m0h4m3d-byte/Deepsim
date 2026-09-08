@@ -191,8 +191,8 @@ class MarketEngine:
 
         # Stable base + MarketModel-gated pumping: buy WHEAT/CARROT product only if projected >1.15*current
         # and expand CARROT seeds only when profitable — keeps 93k baseline
-        base_seed_plan = {"WHEAT": (189, 24, 8, 0), "MELON": (12, 10, 6, 0),
-                          "STRAWBERRY": (33, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
+        base_seed_plan = {"WHEAT": (125, 24, 8, 0), "MELON": (14, 10, 6, 0),
+                          "STRAWBERRY": (35, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
         extra_carrot = 0
         # pumping: use MarketModel to predict price rise in 5 days via town drain
         if inventory is not None and money - pending > 1200 and day < 22 and len(orders) < 6:
