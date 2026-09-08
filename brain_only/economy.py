@@ -109,7 +109,7 @@ class MarketEngine:
         return total
 
     def build_orders(self, day: int, hour: int, me, shed, seeds, prices, money, invs,
-                     unlocked_shops=None) -> List[list]:
+                     unlocked_shops=None, inventory=None) -> List[list]:
         """Return the market orders list. Mirrors Agent._market_orders exactly.
 
         unlocked_shops: obs.town.unlocked_shops (P5 signal); None/absent on
@@ -189,9 +189,44 @@ class MarketEngine:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
-        # recon_pattern: total_bought limits (exact from 106746263)
-        seed_plan = {"WHEAT": (189, 24, 8, 0), "MELON": (12, 10, 6, 0),
-                     "STRAWBERRY": (33, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
+        # Stable base + MarketModel-gated pumping: buy WHEAT/CARROT product only if projected >1.15*current
+        # and expand CARROT seeds only when profitable — keeps 93k baseline
+        base_seed_plan = {"WHEAT": (189, 24, 8, 0), "MELON": (12, 10, 6, 0),
+                          "STRAWBERRY": (33, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
+        extra_carrot = 0
+        # pumping: use MarketModel to predict price rise in 5 days via town drain
+        if inventory is not None and money - pending > 1200 and day < 22 and len(orders) < 6:
+            try:
+                from brain_only.market_model import MarketModel, TownDemand
+                td = TownDemand(unlocked_shops or [], day)
+                mm = MarketModel(dict(inventory), town=td)
+                for prod in ("WHEAT", "CARROT"):
+                    cur = prices.get(prod, 25 if prod == "WHEAT" else 35)
+                    proj = mm.projected_price(prod, 5)
+                    if proj > cur * 1.15 and cur < (30 if prod == "WHEAT" else 45):
+                        q = min(8, 4 if prod == "CARROT" else 6)
+                        cost = q * cur
+                        if money - pending - cost >= 400:
+                            buy("pump_" + prod, 8, cost, ["BUY_PRODUCT", prod, q], floor=400)
+                            if len(orders) >= 8:
+                                break
+            except Exception:
+                pass
+        # expand CARROT seeds only if MarketModel says ROI positive
+        try:
+            from brain_only.market_model import MarketModel, TownDemand
+            td = TownDemand(unlocked_shops or [], day)
+            inv = dict(inventory) if inventory is not None else {k: 10000 for k in prices}
+            mm = MarketModel(inv, town=td)
+            proj_carrot = mm.projected_price("CARROT", 5)
+            if proj_carrot >= 42 and day <= 12 and prices.get("CARROT", 35) >= 35:
+                extra_carrot = 15  # total 20 (5+15) — calibrated, 40 hurt before
+        except Exception:
+            extra_carrot = 0
+        seed_plan = dict(base_seed_plan)
+        if extra_carrot:
+            t, last, cap, start = seed_plan["CARROT"]
+            seed_plan["CARROT"] = (t + extra_carrot, last, cap, start)
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
                 continue

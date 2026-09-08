@@ -74,8 +74,13 @@ class Agent:
         units = [list(me["farmer"])] + [list(h) for h in me["hands"]]
         invs = private["inventories"]
 
-        orders = self.market.build_orders(day, self.hour, me, shed, seeds, prices, money, invs,
-                                          unlocked_shops=list((obs.get("town") or {}).get("unlocked_shops") or []))
+        if USE_BRAIN_ONLY:
+            orders = self.market.build_orders(day, self.hour, me, shed, seeds, prices, money, invs,
+                                              unlocked_shops=list((obs.get("town") or {}).get("unlocked_shops") or []),
+                                              inventory=market.get("inventory", {}))
+        else:
+            orders = self.market.build_orders(day, self.hour, me, shed, seeds, prices, money, invs,
+                                              unlocked_shops=list((obs.get("town") or {}).get("unlocked_shops") or []))
         market_ctx = {
             "day": day,
             "hour": self.hour,

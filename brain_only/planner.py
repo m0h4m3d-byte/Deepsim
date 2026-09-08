@@ -6,7 +6,7 @@ Jobs use raw tuples (pos, op, prio) to stay line-for-line with the monolith.
 
 from typing import Dict, List, Optional, Set, Tuple
 
-from src.constants import (
+from brain_only.constants import (
     CROP_CONFIG, SHED_TILES, COOP_POS,
 )
 from brain_only.economy import PLAN, PASTURE_BUFFER, MarketEngine, ANIMAL_ADVISOR_ON
@@ -46,7 +46,7 @@ def _advisor_crop_order(day, market_ctx):
     inside the strawberry planting window (starts day 8, melon ends day 13).
     """
     try:
-        from src.decision_engine import project_harvest_prices
+        from brain_only.decision_engine import project_harvest_prices
         proj = project_harvest_prices(market_ctx)
     except Exception:
         proj = {}
@@ -195,7 +195,7 @@ class FarmPlanner:
                              and t.get("crop") == "MELON")
         wheat_available = shed.get("WHEAT", 0) > 0 or any(i.get("WHEAT", 0) > 0 for i in invs)
         # 100% ╪º╪│╪¬╪¿╪»╪º┘ä: ╪º┘ä╪│╪º╪╣╪⌐ ┘ç┘è ╪º┘ä╪╣┘é┘ä ΓÇö ┘â┘ä ╪º┘ä┘ê╪╕╪º╪ª┘ü ╪º┘ä┘à┘è╪»╪º┘å┘è╪⌐ ┘à┘å build_clock
-        from src.tile_clock import build_clock
+        from brain_only.tile_clock import build_clock
         clock = build_clock(tiles, day)
         # ╪¬╪▒╪¬┘è╪¿ snake ┘à╪¡┘ü┘ê╪╕ ╪╣╪¿╪▒ _SNAKE_INDEX
         clock_items = sorted(clock.items(), key=lambda kv: _SNAKE_INDEX.get(tuple(map(int, kv[0].strip("()").split(","))), 99))
@@ -348,7 +348,7 @@ class FarmPlanner:
                 if plant_count >= p_target:
                     break
                 # ╪º┘ä╪│╪º╪╣╪⌐ ╪╣┘é┘ä PLANT: ╪¬╪¡┘é┘é sow mandatory
-                from src.tile_clock import tile_clock_for_tile
+                from brain_only.tile_clock import tile_clock_for_tile
                 clk_sow = tile_clock_for_tile(tiles[y][x], x, y, day)
                 if not (clk_sow.get("sow") and clk_sow["sow"]["type"]=="mandatory"): continue
                 crop = fixed_crop
@@ -376,7 +376,7 @@ class FarmPlanner:
             for (x, y), _ in empty_snake:
                 if plant_count >= p_target:
                     break
-                from src.tile_clock import tile_clock_for_tile
+                from brain_only.tile_clock import tile_clock_for_tile
                 clk_sow = tile_clock_for_tile(tiles[y][x], x, y, day)
                 if not (clk_sow.get("sow") and clk_sow["sow"]["type"]=="mandatory"): continue
                 for crop in crop_order:
@@ -394,7 +394,7 @@ class FarmPlanner:
 
         # ╪¬┘â╪▒╪º╪▒ 4: ╪º┘ä╪│╪º╪╣╪⌐ ╪╣┘é┘ä WEED/FEED ΓÇö ╪¬┘â┘à┘ä╪⌐ ╪¿┘à╪╣╪▓┘ä (┘ä╪º ╪¬┘â╪▒╪º╪▒)
         try:
-            from src.tile_clock import build_clock
+            from brain_only.tile_clock import build_clock
             clk_all = build_clock(tiles, day)
             for k,info in clk_all.items():
                 try: x,y = map(int, k.strip("()").split(","))
@@ -469,7 +469,7 @@ class FarmPlanner:
                 elif j[1] == "HARVEST" and pick[1] == "PLANT":
                     prefer = True
                 elif j[1] == "HARVEST" and pick[1] == "WATER":
-                    from src.tile_clock import tile_clock_for_tile
+                    from brain_only.tile_clock import tile_clock_for_tile
                     try:
                         xt,yt=j[0]; tt=self._tiles[yt][xt] if 0<=yt<len(self._tiles) else None
                         clk=tile_clock_for_tile(tt,xt,yt,self.day) if isinstance(tt,dict) else {}
@@ -490,7 +490,7 @@ class FarmPlanner:
         if pick is None:
             # Safety net: idle worker only ΓÇö TileClock mandatory causes without touching prio
             try:
-                from src.tile_clock import build_clock, TILE_CLOCK_ENABLED
+                from brain_only.tile_clock import build_clock, TILE_CLOCK_ENABLED
                 if TILE_CLOCK_ENABLED and self._tiles is not None:
                     clock = build_clock(self._tiles, self.day)
                     best = None
