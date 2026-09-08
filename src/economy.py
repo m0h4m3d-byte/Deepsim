@@ -183,9 +183,9 @@ class MarketEngine:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
-        # User plan: WHEAT 15 MELON 5 (2825$) — cap melon 5 day0
-        seed_plan = {"WHEAT": (15, 24, 8, 0), "MELON": (5, 10, 5 if day == 0 else 6, 0),
-                     "STRAWBERRY": (PLAN["STRAWBERRY"], 14, 10, 3)}
+        # Hana pattern: WHEAT 189 MELON 12 STRAW 33 CARROT 5
+        seed_plan = {"WHEAT": (189, 24, 8, 0), "MELON": (12, 10, 6, 0),
+                     "STRAWBERRY": (33, 14, 10, 3), "CARROT": (5, 10, 5, 0)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
             if day > last_day or day < start_day:
                 continue
