@@ -175,7 +175,7 @@ class MarketEngine:
             buy("land", 1, LAND_COSTS[unlocked - 1], ["BUY_LAND"])
 
         wheat_price = prices.get("WHEAT", 25)
-        need_reserve = 4 if wheat_price <= 35 else 0
+        need_reserve = 0
         feed_need = animals_now + need_reserve
         # recon: exact early WHEAT product like hana (22 day0)
         if day == 0 and shed.get("WHEAT", 0) < 22 and wheat_price <= 70:
