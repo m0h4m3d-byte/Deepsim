@@ -321,6 +321,15 @@ class FarmPlanner:
             crop_order = _advisor_crop_order(day, market_ctx)
         else:
             crop_order = list(DEFAULT_CROP_ORDER)
+        # Compass: best crop by ROI with MARKET_META + SHED geography
+        try:
+            from brain_only.compass import compass_direction
+            comp = compass_direction(day, market_ctx or {"prices": {}}, tiles)
+            if comp.get("crop") in crop_order:
+                # move best crop to front, keep order otherwise
+                crop_order = [comp["crop"]] + [c for c in crop_order if c != comp["crop"]]
+        except Exception:
+            pass
         shed_tiles = set(SHED_TILES)
         plant_count = sum(1 for row in tiles for t in row
                           if isinstance(t, dict) and t.get("kind") == "PLANT")

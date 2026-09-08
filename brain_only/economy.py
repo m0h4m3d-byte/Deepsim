@@ -203,11 +203,14 @@ class MarketEngine:
                 for prod in ("WHEAT", "CARROT"):
                     cur = prices.get(prod, 25 if prod == "WHEAT" else 35)
                     proj = mm.projected_price(prod, 5)
-                    if proj > cur * 1.15 and cur < (30 if prod == "WHEAT" else 45):
-                        q = min(8, 4 if prod == "CARROT" else 6)
+                    # hinge products (CARROT) need larger rise (1.30) due to steep knee, sqrt (WHEAT) 1.15
+                    thresh = 1.30 if prod == "CARROT" else 1.15
+                    cap_price = 32 if prod == "WHEAT" else 48
+                    if proj > cur * thresh and cur < cap_price:
+                        q = min(8, 6 if prod == "CARROT" else 8)
                         cost = q * cur
-                        if money - pending - cost >= 400:
-                            buy("pump_" + prod, 8, cost, ["BUY_PRODUCT", prod, q], floor=400)
+                        if money - pending - cost >= 300:
+                            buy("pump_" + prod, 8, cost, ["BUY_PRODUCT", prod, q], floor=300)
                             if len(orders) >= 8:
                                 break
             except Exception:
