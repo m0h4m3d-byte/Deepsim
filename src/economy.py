@@ -154,7 +154,7 @@ class MarketEngine:
                 if day == 27 and hired < 5:
                     step = min(5 - hired, 10 - len(orders), 24 - hour)
                 elif day == 0 and hour == 0:
-                    step = min(4, 10 - len(orders), 24 - hour)
+                    step = min(5, 10 - len(orders), 24 - hour)
                 elif need >= 4:
                     step = min(5, 10 - len(orders), 24 - hour)
                 else:
@@ -177,8 +177,13 @@ class MarketEngine:
         wheat_price = prices.get("WHEAT", 25)
         need_reserve = 4 if wheat_price <= 35 else 0
         feed_need = animals_now + need_reserve
+        # recon: exact early WHEAT product like hana (22 day0)
+        if day == 0 and shed.get("WHEAT", 0) < 22 and wheat_price <= 70:
+            q = min(22 - shed.get("WHEAT", 0), 6)
+            if q > 0 and q * wheat_price <= money - pending:
+                buy("feed", 6, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
         # Fix 4: إيقاف تذبذب القمح يوم 29 — لا شراء علف في آخر يوم (لا حاجة مستقبلية)
-        if day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
+        elif day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
             q = min(feed_need - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
