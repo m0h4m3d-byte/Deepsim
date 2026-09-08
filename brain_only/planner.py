@@ -227,29 +227,33 @@ class FarmPlanner:
                             jobs.append(((x, y), "CARE", 1))
                     if not skip_care_end and isinstance(t,dict) and t.get("fertilizer_available"):
                         jobs.append(((x, y), "COLLECT_FERTILIZER", 1))
-                    if isinstance(t,dict) and t.get("yield_units",0)>0 and not _is_final:
+                    if isinstance(t,dict) and t.get("yield_units",0)>0:
                         if not (skip_care_end and t.get("yield_units",0) <= 2):
-                            # ╪¡╪╡╪º╪» ╪¡┘è┘ê╪º┘å┘è: prio ╪╣╪¿╪▒ ╪º┘ä╪│╪º╪╣╪⌐ (final vs partial ┘à╪┤╪º╪¿┘ç ┘ä┘ä┘å╪¿╪º╪¬)
-                            jobs.append(((x, y), "HARVEST", 1 if day >=27 else 2))
+                            h_prio = -1 if _is_final else (1 if day >=27 else 2)
+                            jobs.append(((x, y), "HARVEST", h_prio))
                     continue
                 # ┘å╪¿╪º╪¬
                 if info.get("state","").startswith("PLANT"):
                     if not isinstance(t, dict) or t.get("kind") != "PLANT": continue
-                    # ╪¡╪╡╪º╪»
+                    # recon: harvest even in final
                     if t.get("yield_units",0)>0:
                         cd = CROP_CONFIG.get(t.get("crop"),{})
                         age = day - t.get("planted_day", day)
                         ready = cd.get("is_ongoing") or age >= cd.get("first_yield_day", 999)
-                        if ready and not _is_final:
+                        if ready:
                             sched = info.get("harvest",{}).get("schedule") if info.get("harvest") else []
                             is_final = any(h.get("day")==day and h.get("type")=="final" for h in sched) if isinstance(sched,list) else False
-                            h_prio = 1 if (is_final or day >=27) else 2
+                            h_prio = -1 if _is_final else (1 if (is_final or day >=27) else 2)
                             jobs.append(((x, y), "HARVEST", h_prio))
                             continue
-                    # ╪│┘é┘è
-                    if info.get("water") and info["water"]["type"]=="mandatory" and "EOD" in info["water"]["due"] and not t.get("watered_today"):
-                        is_critical = "1->2" in info["water"].get("note","")
+                    # recon: water whenever not watered (like hana 1111 vs 878)
+                    if not t.get("watered_today"):
+                        is_critical = False
+                        if info.get("water"):
+                            is_critical = "1->2" in info["water"].get("note","")
                         w_prio = 1 if is_critical else 2
+                        if _is_final:
+                            w_prio = 1
                         jobs.append(((x, y), "WATER", w_prio))
                         # fertilize opportunity ┘è╪¿┘é┘ë ┘â┘à╪º ┘ç┘ê
                     if t.get("fertilized_until_day", -1) < day:
