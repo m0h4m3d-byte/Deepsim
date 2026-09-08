@@ -74,7 +74,6 @@ class MarketEngine:
         self.milk_peak = 0.0
         self.milk_crash_active = False
         self.milk_history: list[float] = []
-        self.fert_hold_days = 0
 
     def _on_day(self, day: int):
         """Roll over day-trackers; a fresh game looks like a day reset."""
@@ -153,7 +152,7 @@ class MarketEngine:
                 if day == 27 and hired < 5:
                     step = min(5 - hired, 10 - len(orders), 24 - hour)
                 elif day == 0 and hour == 0:
-                    step = min(5, 10 - len(orders), 24 - hour)
+                    step = min(4, 10 - len(orders), 24 - hour)
                 elif need >= 4:
                     step = min(5, 10 - len(orders), 24 - hour)
                 else:
@@ -176,19 +175,14 @@ class MarketEngine:
         wheat_price = prices.get("WHEAT", 25)
         need_reserve = 4 if wheat_price <= 35 else 0
         feed_need = animals_now + need_reserve
-        # recon: exact early WHEAT product like hana (22 day0)
-        if day == 0 and shed.get("WHEAT", 0) < 22 and wheat_price <= 70:
-            q = min(22 - shed.get("WHEAT", 0), 6)
-            if q > 0 and q * wheat_price <= money - pending:
-                buy("feed", 6, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
         # Fix 4: إيقاف تذبذب القمح يوم 29 — لا شراء علف في آخر يوم (لا حاجة مستقبلية)
-        elif day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
+        if day < 29 and shed.get("WHEAT", 0) < feed_need and wheat_price <= 70:
             q = min(feed_need - shed.get("WHEAT", 0), 6)
             if q > 0 and q * wheat_price <= money - pending:
                 feed_cap = 4 if animals_now <= 2 else 2 if animals_now < 8 else 3
                 buy("feed", feed_cap, q * wheat_price, ["BUY_PRODUCT", "WHEAT", q], floor=0)
 
-        # Original logic: have < target (general, not total_bought)
+        # User plan: WHEAT 15 MELON 5 (2825$) — cap melon 5 day0
         seed_plan = {"WHEAT": (15, 24, 8, 0), "MELON": (5, 10, 5 if day == 0 else 6, 0),
                      "STRAWBERRY": (PLAN["STRAWBERRY"], 14, 10, 3)}
         for crop, (target, last_day, cap, start_day) in seed_plan.items():
@@ -203,8 +197,8 @@ class MarketEngine:
         # no-waste-buying: per-animal last day to guarantee at least one yield before day29
         # GOOSE 4d -> 25 (25+4=29), SHEEP 6d -> 23 (23+6=29), COW 8d -> 21 (21+8=29); GOOSE not bought (PLAN 0) but keep for completeness
         _ANIMAL_LAST_DAY = {"GOOSE": 25, "SHEEP": 23, "COW": 21}
-        if day <= 25:  # recon: like hana day0 2+2
-            day0_n = {"SHEEP": 2, "COW": 2}
+        if day <= 25:  # max cutoff
+            day0_n = {"SHEEP": 2, "COW": 3}
             # BATCH-4/5 (P4 family): YARN-gated sheep-cap arms. Day-0-2
             # waves (exactly 4 sheep) precede the first shop draw, so
             # gating only from d3 keeps every world identical until
@@ -394,34 +388,20 @@ class MarketEngine:
                 sell_capped(p, amt, cap)
 
         fert = shed.get("FERTILIZER", 0)
-        # Brain_only fertilizer schedule:
-        # 0-15: reserve 1, sell rest; if 1 stays 3 days unused -> sell it
-        # 16-27: reserve 2 (<3)
-        # 28-29: reserve 0 (sell all)
-        # Check for conflicts: FERT_BUY_ENGINE overrides are bypassed here on purpose
-        if day <= 15:
-            # Track consecutive days holding exactly 1 unit
-            if fert == 1:
-                self.fert_hold_days += 1
-            elif fert > 1:
-                self.fert_hold_days = 0
-            else:
-                self.fert_hold_days = 0
-            # If held 3 days, release it (sell direct, price stable via market cap)
-            if self.fert_hold_days >= 3 and fert == 1:
-                fert_reserve = 0
-                self.fert_hold_days = 0
-            else:
-                fert_reserve = 1
-        elif day <= 27:
-            fert_reserve = 2
-            self.fert_hold_days = 0
+        # Phase 12: no fertilizer price floor - sell everything above the
+        # reserve every day. The >=40 floor was a real-ladder bug: in
+        # crash games fert falls to 4-27, the stock never sells, the shed
+        # clogs and the cascade force-dumps milk/strawberry/wheat at
+        # cratered prices (leader-1 of the real ladder sells ~1970 fert
+        # at ~$50 avg = their single biggest revenue line). Locally the
+        # price rarely drops below 40, so this is behavior-neutral in the
+        # starter benchmark (shed stays ~2 units either way).
+        if FERT_BUY_ENGINE_V1:
+            fert_reserve = FERT_STOCK_TARGET
         else:
-            fert_reserve = 0
-            self.fert_hold_days = 0
+            fert_reserve = 2
         if fert > fert_reserve:
             cap = MARKET_AWARE_CAPS["FERTILIZER"] if MARKET_AWARE_ON else 80
-            # Direct sell - fertilizer price uses linear 0.4 both sides, stable
             sell_capped("FERTILIZER", fert - fert_reserve, cap)
 
         melon = shed.get("MELON", 0)

@@ -12,7 +12,7 @@ To change a value, edit it HERE ONLY. No hidden env var can override it.
 PLAN = {"COW": 10, "SHEEP": 5, "GOOSE": 0, "MELON": 12, "STRAWBERRY": 20, "WHEAT": 15}
 
 LAND_COSTS = [1000, 2000, 4000]
-LAND_DAYS = [4, 7, 12]
+LAND_DAYS = [6, 9, 12]
 
 HIRE_TARGET = 12
 HIRE_RAMP = 4
