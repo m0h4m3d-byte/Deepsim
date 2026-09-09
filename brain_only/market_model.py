@@ -10,7 +10,7 @@ We reuse the engine's own `market_price` / `_shape` so there is zero drift,
 and validate projections against the live simulator in tests.
 
 Usage:
-    from src.market_model import MarketModel
+    from brain_only.market_model import MarketModel
 
     mm = MarketModel.from_obs(obs)
     mm.sell_revenue("MILK", 20)          # exact $ from selling 20 milk now

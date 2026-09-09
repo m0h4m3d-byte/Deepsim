@@ -46,8 +46,20 @@ def _advisor_crop_order(day, market_ctx):
     inside the strawberry planting window (starts day 8, melon ends day 13).
     """
     try:
-        from brain_only.decision_engine import project_harvest_prices
-        proj = project_harvest_prices(market_ctx)
+        from brain_only.market_model import MarketModel, TownDemand
+        proj = {}
+        if market_ctx:
+            prices = market_ctx.get("prices", {}) if isinstance(market_ctx, dict) else {}
+            inv = market_ctx.get("inventory", {}) if isinstance(market_ctx, dict) else {}
+            shops = market_ctx.get("shops", []) if isinstance(market_ctx, dict) else []
+            day0 = market_ctx.get("day", day) if isinstance(market_ctx, dict) else day
+            if inv:
+                td = TownDemand(shops, day0)
+                mm = MarketModel(dict(inv), town=td)
+                horizon = 10 if day <= 12 else 5
+                proj["STRAWBERRY"] = mm.projected_price("STRAWBERRY", horizon)
+            else:
+                proj["STRAWBERRY"] = prices.get("STRAWBERRY")
     except Exception:
         proj = {}
 
@@ -401,22 +413,7 @@ class FarmPlanner:
                         melon_on_field += 1
                     break
 
-        # ╪¬┘â╪▒╪º╪▒ 4: ╪º┘ä╪│╪º╪╣╪⌐ ╪╣┘é┘ä WEED/FEED ΓÇö ╪¬┘â┘à┘ä╪⌐ ╪¿┘à╪╣╪▓┘ä (┘ä╪º ╪¬┘â╪▒╪º╪▒)
-        try:
-            from brain_only.tile_clock import build_clock
-            clk_all = build_clock(tiles, day)
-            for k,info in clk_all.items():
-                try: x,y = map(int, k.strip("()").split(","))
-                except: continue
-                pos=(x,y)
-                if info.get("state")=="WEED":
-                    if not any(j[0]==pos and j[1]=="DIG" for j in jobs):
-                        jobs.append((pos, "DIG", _dig_prio))
-                if day < 27 and info.get("feed") and info["feed"]["type"]=="mandatory" and "now" in info["feed"]["due"]:
-                    if not any(j[0]==pos and j[1]=="FEED" for j in jobs):
-                        if any(shed.get("WHEAT",0)>0 or inv.get("WHEAT",0)>0 for inv in invs):
-                            jobs.append((pos, "FEED", 0))
-        except: pass
+        # مصدر واحد فقط: الساعة في 210-269 هي المرجع الوحيد لـ WEED/FEED — لا تكرار
 
         for u_idx, inv in enumerate(invs):
             depositable = [k for k, v in inv.items() if v > 0 and k not in ("WHEAT", "COW", "SHEEP", "GOOSE")]

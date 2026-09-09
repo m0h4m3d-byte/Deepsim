@@ -9,8 +9,8 @@ change to the numbers below must be reflected there or the test fails.
 
 from typing import Dict, List
 
-# All tunables imported from single source of truth — src/config.py is the ONLY
-# place that holds numbers. No os.environ / KAGG_* reads exist anywhere.
+# All tunables imported from single source of truth — brain_only/config.py is the ONLY
+# place that holds numbers. No src/* imports, no os.environ / KAGG_* reads.
 from brain_only.config import (
     PLAN, FEED_RESERVE, FERT_RESERVE,
     ANIMAL_ADVISOR_ON, MILK_CRASH_PRICE, ANIMAL_ADVISOR_MIN_DAY, MILK_TREND_DROP,
@@ -151,14 +151,17 @@ class MarketEngine:
                 target_hands = max(target_hands, 5)
             if hired < target_hands:
                 need = target_hands - hired
+                # تناقض ميزانية 10 أوامر: البذور + العلف أولوية يوم 0-2، نترك 4 خانات للبذور
+                reserve_for_seeds = 4 if day <= 2 else 0
                 if day == 27 and hired < 5:
-                    step = min(5 - hired, 10 - len(orders), 24 - hour)
+                    step = min(5 - hired, 10 - len(orders) - reserve_for_seeds, 24 - hour)
                 elif day == 0 and hour == 0:
-                    step = min(5, 10 - len(orders), 24 - hour)
+                    step = min(3, 10 - len(orders) - reserve_for_seeds, 24 - hour)
                 elif need >= 4:
-                    step = min(5, 10 - len(orders), 24 - hour)
+                    step = min(5, 10 - len(orders) - reserve_for_seeds, 24 - hour)
                 else:
-                    step = min(2, 10 - len(orders), 24 - hour)
+                    step = min(2, 10 - len(orders) - reserve_for_seeds, 24 - hour)
+                step = max(0, step)
                 planned = 0
                 while hired + planned < target_hands and planned < step:
                     cost = _fib(hired + planned)
@@ -316,7 +319,13 @@ class MarketEngine:
             if ANIMAL_ADVISOR_ON and day >= ANIMAL_ADVISOR_MIN_DAY:
                 trend_broken = (self.milk_peak >= 100
                                 and milk_now < MILK_TREND_DROP * self.milk_peak)
-                if milk_now < MILK_CRASH_PRICE or trend_broken or early_slowdown:
+                # تعافٍ: إذا ارتفع السعر مجدداً فوق 85% من القمة وفوق عتبة الانخفاض، نلغي الحظر
+                recovered = (milk_now > MILK_CRASH_PRICE * 1.25 and milk_now > 0.85 * self.milk_peak)
+                if recovered:
+                    # يسمح بإعادة الشراء إذا تعافى السوق — لا يقفل للأبد
+                    trend_broken = False
+                    early_slowdown = False
+                if not recovered and (milk_now < MILK_CRASH_PRICE or trend_broken or early_slowdown):
                     crash_fired = True
                     cow_frozen = cows + self._unplaced_animal(invs, shed, "COW")
                     cow_target = cow_frozen

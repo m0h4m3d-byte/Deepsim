@@ -18,7 +18,7 @@ bundled with its src/ package (see docs/AGENTS.md).
 
 # مرن: غيّر هذا السطر قبل الرفع
 # False = src/* (الأساسي) | True = brain_only/* (التجريبي المستقل)
-USE_BRAIN_ONLY = False
+USE_BRAIN_ONLY = True
 
 if USE_BRAIN_ONLY:
     from brain_only.economy import MarketEngine
